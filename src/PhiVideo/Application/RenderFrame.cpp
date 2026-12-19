@@ -805,7 +805,7 @@ namespace PhiVideo {
     }
 
     void Application::RenderMainInfo(float t, Framebuffer* fb) const {
-        int textWidth, textHeight;
+        float textWidth, textHeight;
         float baseFontSize = m_Width * 39.0f / 1920.0f;
 
         fb->GetTextSize(m_Info.chart.info.name, baseFontSize, &textWidth, &textHeight);
@@ -833,7 +833,7 @@ namespace PhiVideo {
             );
         } else {
             float scaledFontSize = baseFontSize * (m_Width * 0.5f / textWidth);
-            int origTextWidth, origTextHeight;
+            float origTextWidth, origTextHeight;
 
             fb->GetTextSize(m_Info.chart.info.name, baseFontSize, &origTextWidth, &origTextHeight);
             fb->GetTextSize(m_Info.chart.info.level, scaledFontSize, &textWidth, &textHeight);
@@ -926,8 +926,8 @@ namespace PhiVideo {
             timeStr = fmt(percent) + "% " + fmt(t) + "s/" + fmt(m_Info.chart.data.time) + "s (" + bpmStr + ")";
         }
 
-        int w;
-        fb->GetTextSize(timeStr, m_Width * 0.01f, &w, NULL);
+        float w;
+        fb->GetTextSize(timeStr, m_Width * 0.01f, &w, nullptr);
         if (w >= m_Width * 0.5f) {
             fb->DrawTextTTF(0, m_Height * 12.0f / 1080.0f, timeStr.c_str(),
                 Vec4(1.0f, 1.0f, 1.0f, 0.75f), m_Width * 0.01f / (w / (m_Width * 0.5f))

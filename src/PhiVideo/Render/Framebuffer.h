@@ -37,7 +37,7 @@ namespace PhiVideo {
         void DrawCharTTF(float x, float y, wchar_t c, const Vec4& color, float fontSize);
         void DrawTextTTF(float x, float y, const std::string& text, const Vec4& color, float fontSize, float xOffset = 0.0f, float yOffset = 0.0f);
         void DrawRotatedTextTTF(float x, float y, const std::string& text, const Vec4& color, float fontSize, float rotation);
-        void GetTextSize(const std::string& text, float fontSize, int* width, int* height) const;
+        void GetTextSize(const std::string& text, float fontSize, float* width, float* height) const;
         Texture* TextToTexture(const std::string& text, const Vec4& color, float fontSize);
 
         void DrawLine(float x0, float y0, float x1, float y1, float w, const Vec4& color);

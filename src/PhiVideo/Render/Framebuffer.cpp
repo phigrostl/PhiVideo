@@ -170,10 +170,10 @@ namespace PhiVideo {
         float baseline = (float)ascent * scale;
         float Dbaseline = (float)Dascent * DScale;
 
-        int w, h;
+        float w, h;
         GetTextSize(text, fontSize, &w, &h);
-        int ox = (int)(xOffset * w);
-        int oy = (int)(yOffset * h);
+        float ox = xOffset * w;
+        float oy = yOffset * h;
 
         for (wchar_t c : wstr) {
             if (c == L'\0') break;
@@ -211,99 +211,67 @@ namespace PhiVideo {
         delete texture;
     }
 
-    void Framebuffer::GetTextSize(const std::string& text, float fontSize, int* width, int* height) const {
+    void Framebuffer::GetTextSize(const std::string& text, float fontSize, float* width, float* height) const {
         if (fontSize <= 0.0f || text.empty()) {
-            if (width) *width = 0;
-            if (height) *height = 0;
+            if (width) *width = 0.0f;
+            if (height) *height = 0.0f;
             return;
         }
 
-        float MinX = FLT_MAX, MinY = FLT_MAX, MaxX = -FLT_MAX, MaxY = -FLT_MAX;
+        float minX = FLT_MAX, minY = FLT_MAX, maxX = -FLT_MAX, maxY = -FLT_MAX;
         std::wstring wstr = str2wstr(text);
-        float scale = stbtt_ScaleForPixelHeight(m_FontInfo, fontSize);
-        float DScale = stbtt_ScaleForPixelHeight(m_DefaultFontInfo, fontSize);
+        const float scale = stbtt_ScaleForPixelHeight(m_FontInfo, fontSize);
+        const float defaultScale = stbtt_ScaleForPixelHeight(m_DefaultFontInfo, fontSize);
         float xpos = 0.0f;
-        int ascent, descent, lineGap, Dascent;
+        int ascent, descent, lineGap, defaultAscent;
         stbtt_GetFontVMetrics(m_FontInfo, &ascent, &descent, &lineGap);
-        stbtt_GetFontVMetrics(m_DefaultFontInfo, &Dascent, &descent, &lineGap);
-        float baseline = (float)ascent * scale;
-        float Dbaseline = (float)Dascent * DScale;
+        stbtt_GetFontVMetrics(m_DefaultFontInfo, &defaultAscent, &descent, &lineGap);
+        const float baseline = (float)ascent * scale;
+        const float defaultBaseline = (float)defaultAscent * defaultScale;
 
         for (wchar_t c : wstr) {
             if (c == L'\0') break;
 
-            int glyphIndex = stbtt_FindGlyphIndex(m_FontInfo, c);
+            const bool useDefaultFont = stbtt_FindGlyphIndex(m_FontInfo, c) == 0;
+            stbtt_fontinfo* fontToUse = useDefaultFont ? m_DefaultFontInfo : m_FontInfo;
+            const float currentScale = useDefaultFont ? defaultScale : scale;
+            const float currentBaseline = useDefaultFont ? defaultBaseline : baseline;
 
-            if (glyphIndex == 0) {
-                int ax, lsb;
-                stbtt_GetCodepointHMetrics(m_DefaultFontInfo, c, &ax, &lsb);
+            int ax, lsb;
+            stbtt_GetCodepointHMetrics(fontToUse, c, &ax, &lsb);
 
-                int w, h, xoff, yoff;
-                unsigned char* bitmap = stbtt_GetCodepointBitmap(m_DefaultFontInfo, 0, scale, c, &w, &h, &xoff, &yoff);
-
-                int px = (int)floorf(xpos) + w + xoff;
-                int py = h + yoff + (int)floorf(baseline);
-
-                if (px > MaxX) MaxX = (float)px;
-                if (py > MaxY) MaxY = (float)py;
-                if (px < MinX) MinX = (float)px;
-                if (py < MinY) MinY = (float)py;
-
-                px = (int)floorf(xpos) + xoff, py = yoff + (int)floorf(baseline);
-                if (px > MaxX) MaxX = (float)px;
-                if (py > MaxY) MaxY = (float)py;
-                if (px < MinX) MinX = (float)px;
-                if (py < MinY) MinY = (float)py;
-
-                int kern = stbtt_GetCodepointKernAdvance(m_DefaultFontInfo, 0, c);
-                xpos += (float)ax * DScale + (float)kern;
-
-                delete[] bitmap;
-            } else {
-                int ax, lsb;
-                stbtt_GetCodepointHMetrics(m_FontInfo, c, &ax, &lsb);
-
-                int w, h, xoff, yoff;
-                unsigned char* bitmap = stbtt_GetCodepointBitmap(m_FontInfo, 0, scale, c, &w, &h, &xoff, &yoff);
-
-                int px = (int)floorf(xpos) + w + xoff;
-                int py = h + yoff + (int)floorf(baseline);
-
-                if (px > MaxX) MaxX = (float)px;
-                if (py > MaxY) MaxY = (float)py;
-                if (px < MinX) MinX = (float)px;
-                if (py < MinY) MinY = (float)py;
-
-                px = (int)floorf(xpos) + xoff, py = yoff + (int)floorf(baseline);
-                if (px > MaxX) MaxX = (float)px;
-                if (py > MaxY) MaxY = (float)py;
-                if (px < MinX) MinX = (float)px;
-                if (py < MinY) MinY = (float)py;
-
-                int kern = stbtt_GetCodepointKernAdvance(m_FontInfo, 0, c);
-                xpos += (float)ax * scale + (float)kern;
-
-                delete[] bitmap;
+            int glyphWidth, glyphHeight, xoff, yoff;
+            unsigned char* bitmap = stbtt_GetCodepointBitmap(fontToUse, 0, currentScale, c, &glyphWidth, &glyphHeight, &xoff, &yoff);
+            if (bitmap) {
+                const float glyphX = xpos + (float)xoff;
+                const float glyphY = currentBaseline + (float)yoff;
+                minX = Min(minX, glyphX);
+                minY = Min(minY, glyphY);
+                maxX = Max(maxX, glyphX + (float)glyphWidth);
+                maxY = Max(maxY, glyphY + (float)glyphHeight);
+                stbtt_FreeBitmap(bitmap, nullptr);
             }
+
+            xpos += (float)ax * currentScale
+                + (float)stbtt_GetCodepointKernAdvance(fontToUse, 0, c);
         }
 
-        if (MinX > 0) MinX = 0;
-        if (MinY > 0) MinY = 0;
+        if (minX > 0.0f) minX = 0.0f;
+        if (minY > 0.0f) minY = 0.0f;
 
-        if (width) *width = (int)(MaxX - MinX);
-        if (height) *height = (int)(MaxY - MinY);
+        if (width) *width = Max(0.0f, maxX - minX);
+        if (height) *height = Max(0.0f, maxY - minY);
     }
 
     Texture* Framebuffer::TextToTexture(const std::string& text, const Vec4& color, float fontSize) {
         if (text.empty() || fontSize <= 0.0f) return new Texture(Vec4(0.0f, 0.0f, 0.0f, 0.0f));
 
-        int textWidth, textHeight;
+        float textWidth, textHeight;
         GetTextSize(text, fontSize, &textWidth, &textHeight);
 
-        if (textWidth < 1) textWidth = 1;
-        if (textHeight < 1) textHeight = 1;
-
-        Texture* texture = new Texture(textWidth, textHeight);
+        const int textureWidth = Max(1, (int)ceilf(textWidth));
+        const int textureHeight = Max(1, (int)ceilf(textHeight));
+        Texture* texture = new Texture(textureWidth, textureHeight);
 
         std::wstring wstr = str2wstr(text);
         float scale = stbtt_ScaleForPixelHeight(m_FontInfo, fontSize);
