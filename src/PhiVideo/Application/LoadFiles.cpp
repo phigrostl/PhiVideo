@@ -428,6 +428,24 @@ namespace PhiVideo {
             }
         }
 
+        for (size_t i = 0; i < m_Info.chart.data.judgeLines.size(); i++) {
+            bool has = false;
+            for (size_t j = 0; j < m_Info.chart.data.bpmCount.size(); j++) {
+                if (m_Info.chart.data.bpmCount[j].first == m_Info.chart.data.judgeLines[i].bpm) {
+                    m_Info.chart.data.bpmCount[j].second.first.push_back(i);
+                    m_Info.chart.data.bpmCount[j].second.second++;
+                    has = true;
+                    break;
+                }
+            }
+            if (!has) {
+                m_Info.chart.data.bpmCount.push_back(std::make_pair(m_Info.chart.data.judgeLines[i].bpm, std::make_pair(std::vector<size_t>{ i }, 1)));
+            }
+        }
+        std::sort(m_Info.chart.data.bpmCount.begin(), m_Info.chart.data.bpmCount.end(), [](const auto& a, const auto& b) {
+            return a.second.second > b.second.second;
+            });
+
         if (m_Info.NormalChart) {
             JudgeLine l;
             for (auto& li : m_Info.chart.data.judgeLines) {

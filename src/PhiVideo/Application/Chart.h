@@ -26,6 +26,7 @@ namespace PhiVideo {
         std::vector<BlockAreaEvent> blockAreas;
         std::vector<HitFx> clickEffectCollection;
         std::vector<HitFx> clickCollection;
+        std::vector<std::pair<float, std::pair<std::vector<size_t>, size_t>>> bpmCount;
         int noteCount = 0;
         float time = 0.0f;
         float offset = 0.0f;

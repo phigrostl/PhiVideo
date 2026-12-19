@@ -1131,15 +1131,43 @@ namespace PhiVideo {
             EDisappear += (size_t)findEvent(line.sec2beat(t, m_Info.chart.data.offset), line.disappearEvents) + 1u;
             ESpeed += (size_t)findEvent(line.sec2beat(t, m_Info.chart.data.offset), line.speedEvents) + 1u;
         }
-        char Str[32];
+        std::string Str;
         if (m_Info.chart.data.sameBPM && m_Info.chart.data.judgeLines.size() > 0) {
-            sprintf(
-                Str, "Offset: %.2f BPM: %.2f",
-                m_Info.chart.data.offset, m_Info.chart.data.judgeLines[0].bpm
-            );
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(2);
+            oss << "Offset: " << m_Info.chart.data.offset
+                << " BPM: " << m_Info.chart.data.judgeLines[0].bpm;
+            Str = oss.str();
         } else {
-            sprintf(Str, "Offset: %.2f", m_Info.chart.data.offset);
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(2) << "Offset: " << m_Info.chart.data.offset << " BPM: ";
+            for (size_t i = 0; i < m_Info.chart.data.bpmCount.size(); i++) {
+                const auto& bpmData = m_Info.chart.data.bpmCount[i];
+                oss << std::fixed << std::setprecision(2) << bpmData.first << " [";
+                const auto& arr = bpmData.second.first;
+                if (!arr.empty()) {
+                    size_t k = 0;
+                    while (k < arr.size()) {
+                        int start = arr[k];
+                        size_t endIdx = k;
+                        while (endIdx + 1 < arr.size() && arr[endIdx + 1] == arr[endIdx] + 1) ++endIdx;
+                        if (endIdx - k >= 2) oss << start << "-" << arr[endIdx];
+                        else {
+                            for (size_t p = k; p <= endIdx; ++p) {
+                                if (p > k) oss << " ";
+                                oss << arr[p];
+                            }
+                        }
+                        k = endIdx + 1;
+                        if (k < arr.size()) oss << " ";
+                    }
+                }
+                if (i == m_Info.chart.data.bpmCount.size() - 1) oss << "]";
+                else oss << "] ";
+            }
+            Str = oss.str();
         }
+
         InfoStrs.push_back(Str);
         if (!m_Info.chart.data.blockAreas.empty()) InfoStrs.push_back("BlockArea : " + std::to_string(EBlock) + " / " + std::to_string(ABlock));
         InfoStrs.push_back("SpeedEvent : " + std::to_string(ESpeed) + " / " + std::to_string(ASpeed));
@@ -1199,13 +1227,7 @@ namespace PhiVideo {
                 (30.0f / Min(m_Info.chart.data.judgeLines[v.line].bpm, 15 * m_Info.FPS));
 
             sprintf(speedBuf, "%.2f", (double)(v.v));
-            sprintf(bpmBuf, "%.2f", (double)(m_Info.chart.data.judgeLines[v.line].bpm));
-
             sprintf(Sbuf, "[%zd]%d : %s", v.line, (int)(v.stime + 0.5f), speedBuf);
-
-            if (!m_Info.chart.data.sameBPM && v.stime <= 0.0f) {
-                sprintf(Sbuf, "%s : %s", Sbuf, bpmBuf);
-            }
 
             fb->DrawTextTTF(
                 0, Sy,
